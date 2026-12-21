@@ -1,8 +1,9 @@
 # ask-kit-blender
 
 An [ask-kit](https://github.com/temet-ai/ask-kit) kit that lets your coding agent's `ask` tool work with Blender models made by a
-build script. It builds and saves a model headless while keeping what a person moved, added or deleted by hand in Blender; checks the
-model against its drawing and against itself; renders a view and has it judged against a reference picture; looks up Blender's exact
+build script. It builds and saves a model headless while keeping what a person did to the saved file by hand in Blender: where they
+moved an object marked `loose`, which loose objects they deleted, and every object they added (anything else comes back as the script
+makes it). It checks the model against its drawing and against itself; renders a view and has it judged against a reference picture; looks up Blender's exact
 Python names; and works in an open Blender through the official Blender MCP server.
 
 It came out of [floorplan](https://github.com/temet-ai/floorplan), which builds a house in Blender from its architect's drawings. Nothing
@@ -19,7 +20,7 @@ Questions from its bench:
 
 ## Install
 
-You need [ask-kit](https://github.com/temet-ai/ask-kit#set-it-up), Blender 5.1 or newer, Node.js, and Python 3.11 or newer for the
+You need [ask-kit](https://github.com/temet-ai/ask-kit#set-it-up) 0.2.0 or newer, Blender 5.1 or newer, Node.js, and Python 3.11 or newer for the
 kit's own environment.
 
 Paste this into your agent:
@@ -35,8 +36,8 @@ ask-kit kit install temet-ai/ask-kit-blender        # shows what it reads, chang
 ask-kit kit install temet-ai/ask-kit-blender --yes  # installs it and runs build.sh
 ```
 
-`build.sh` makes the kit's Python environment in its folder, `.venv`, with pymupdf and Pillow for the plan check and numpy and scipy
-for blender-anything's scripts. It uses `uv` when it is there, else `python3 -m venv`.
+`build.sh` makes the kit's Python environment in its folder, `.venv`, with pymupdf and Pillow for the plan check, and numpy and scipy
+for the scripts of blender-anything (a vendored skill that rebuilds a scene in Blender from a phone video). It uses `uv` when it is there, else `python3 -m venv`.
 
 Two more programs are optional:
 
@@ -71,8 +72,8 @@ With it, "rebuild and check my model" needs no paths. `[check]` and `[plan]` tab
 
 | | |
 |---|---|
-| `blender` global | `save` (build and save, keeping hand edits), `scene` (what a .blend holds and what was changed by hand), `check`, `planCheck`, `run` (bpy code headless), `api` (exact names from the installed Blender), `docs` and `doc` (Blender's API reference and manual), `render`, `compare`, `edit` (a build script), `open`, `live` and `liveTools` (the MCP server's tools in an open Blender), `wait` and `jobs` |
-| Scripts | `status`, `build`, `check` (the model check, then the plan check), `scene`, `render`, `compare`, `api`: each also runs with no model, `ask-kit run blender check project=path` |
+| `blender` global | `save` (build and save, keeping hand edits to loose objects and added objects), `scene` (what a .blend holds and what was changed by hand), `check`, `planCheck`, `run` (bpy code headless), `api` (exact names from the installed Blender), `docs` and `doc` (Blender's API reference and manual), `render`, `compare`, `edit` (a build script), `open`, `live` and `liveTools` (the MCP server's tools in an open Blender), `wait` and `jobs` |
+| Scripts | `status`, `build`, `check` (the model check, then the plan check), `scene`, `render`, `compare`, `api`: each also runs without a language model, `ask-kit run blender check project=path` |
 | Roles | `picture-comparer` for whether a render matches its drawing, photo or frame; `blender-live` for work in an open Blender |
 | Skills | `build-scripts`, `checking`, `live-setup`, and nine Blender skills: Python scripting, modeling and modifiers, shader nodes, geometry nodes, scene and rendering, compositing, animation and rigging, physics, and blender-anything (a scene rebuilt from a phone video at true scale) |
 | Python | `py/` runs inside Blender (save, scene, the model check, the plan cut, render, run, api, and the `parts` library); `tools/plan_check.py` runs in the kit's environment |
@@ -86,10 +87,10 @@ The Blender skills are copied unchanged from [ra100/blender-claude-plugin](https
   `loose` that floats more than 3 cm or sinks more than 3 cm into something is named; rays every 25 cm over the ground find holes and
   steps over 30 cm with nothing holding them up; every closed shape whose faces point inwards is named.
 - **Plan check:** the model's walls are cut at the plan's heights and every face is held against the lines of the PDF itself. It names
-  each face more than 10 mm from a plan line and how far off it is, each wall the plan draws that the model lacks, and each wall inside a
-  room, and draws a picture of each cut.
-- **Compare:** a fresh Claude Opus is given only the reference and the render, and gives PASS, FAIL or CANNOT per feature and a
-  verdict. It refuses a reference that is itself a render.
+  each face more than 10 mm from a plan line and how far off it is, and draws a picture of each cut. With `wall_pen` set in `[plan]` it
+  also names each wall the plan draws that the model lacks, and for the rooms listed under `[[plan.room]]`, each wall standing inside one.
+- **Compare:** gives PASS, FAIL or CANNOT per feature, then a verdict. A reference whose PNG carries Blender's render stamp is refused
+  before any model is asked; one without the stamp that looks like a render is refused by the judge.
 
 ### Renders and the graphics card
 
@@ -115,7 +116,7 @@ The kit also holds to these rules, each learned on floorplan:
 `bench/questions.json` holds seven questions and one script run about floorplan's example cottage and a copy with faults put in on
 purpose. Run `bench/make-fixture.sh` first; then `ask-kit kit test blender` runs it.
 
-First run, 21 Dec 2026, on the agy-hydrogen-low backend with Blender 5.3: 7 of 8 passed, median 18 s a question. The one that failed
+First run, 21 Dec 2026, with Gemini 4 Hydrogen (low effort, through the agy CLI; the `agy-hydrogen-low` backend) as the investigator and Blender 5.3: 7 of 8 passed, median 18 s a question. The one that failed
 asked whether a render matched a "reference" that was itself a render: the investigator judged the two files without calling `compare`.
-Since then `compare` refuses a reference that carries Blender's render stamp before any model is asked, and the instructions send every
-render-against-reference question to `compare`. The bench has not been run again since that change.
+Since then `compare` checks the reference for Blender's render stamp, and the instructions send every render-against-reference question
+to `compare`. The bench has not been run again since that change.

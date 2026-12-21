@@ -1,0 +1,63 @@
+# Weatherwax Cottage with faults put in on purpose (broken.py says which). The blender kit finds this file
+# in the folder it works in or above it; every path counts from this folder.
+
+script = "broken.py"                  # makes the model: its build() builds everything in an empty file
+file = "build/model.blend"           # the model; only the kit's save writes it, keeping what was moved, added or deleted by hand
+
+[check]                              # the model check
+ground = ["Ground"]                  # what the ground is made of
+standing = ["Walls", "Floors"]       # what may stand where there is no ground
+
+[plan]                               # the plan check: where to cut the model and which drawing to hold it against
+walls = ["Walls"]
+wall_pen = 0.8                       # walls are drawn with a pen at least this wide, so a wall left out of the model is found too
+
+[[plan.check]]
+name = "ground floor"
+heights = [1.5]                      # metres above the floor
+area = [-0.5, 11.3, -0.5, 7.7]       # x from, x to, y from, y to, in metres
+pdf = "../cottage/plans.pdf"
+page = 1
+clip = [113.28, 56.64, 850.08, 623.04]   # the ground-floor panel on the page, in PDF points
+scale = 50                           # 1:50
+corner = [-1.5019, 8.7009]           # where the panel's top left corner lies in the model, in metres
+
+[[plan.check]]
+name = "loft"
+heights = [3.5]
+area = [-0.5, 4.0, -0.5, 7.7]
+pdf = "../cottage/plans.pdf"
+page = 2
+clip = [113.28, 98.88, 410.88, 636.48]
+scale = 50
+corner = [-1.0019, 7.7059]
+
+[[plan.room]]
+name = "Front room"
+boxes = [[0.25, 6.20, 3.30, 6.95]]
+z = [0, 2.2]
+
+[[plan.room]]
+name = "Kitchen"
+boxes = [[0.25, 6.20, 0.25, 3.30]]
+z = [0, 2.2]
+
+[[plan.room]]
+name = "Bedroom"
+boxes = [[6.32, 10.55, 3.00, 6.95]]
+z = [0, 2.2]
+
+[[plan.room]]
+name = "Bathroom"
+boxes = [[6.32, 9.00, 0.25, 2.88]]
+z = [0, 2.2]
+
+[[plan.room]]
+name = "Larder"
+boxes = [[9.12, 10.55, 0.25, 2.88]]
+z = [0, 2.2]
+
+[[plan.room]]
+name = "Loft"
+boxes = [[0.25, 3.80, 1.45, 5.75]]
+z = [2.75, 4.0]

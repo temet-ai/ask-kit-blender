@@ -1,0 +1,58 @@
+id = "temet.blender"
+name = "blender"
+version = "0.1.0"
+min_ask_kit = "0.2.0"
+requires = ["node"]
+says = "Blender models built by a script and run headless: build and save a model from its build script while keeping what a person moved, added or deleted by hand in Blender; what a .blend holds and what was changed in it by hand; check a model (doors and drawers that hit things when they open, loose things floating or sunk, holes and cliffs in the ground, shapes inside out, walls against the plan drawing they were read from); render a view (a plan cut, the file's camera, an eye position) and judge it against a reference drawing, photo or video frame; the exact Blender Python API names (properties, operator arguments, node sockets) and Blender's manual; how to script modeling, modifiers, shader, geometry and compositing nodes, rendering, animation, physics, or a scene rebuilt from a phone video; fixing a build script; and working in an open Blender through the official Blender MCP server"
+keywords = ["blender", "\\.blend\\b", "bpy", "build\\.py", "build script", "blender\\.toml", "cycles", "eevee", "render(s|ed|ing)? (a |the )?(view|model|scene)", "shader nodes?", "geometry nodes?", "modifiers?", "blender-mcp", "plan check", "model check", "inside out", "floating", "door hits"]
+patterns = ['\bblender\b', '\.blend\b', '\bbpy\b', '\bblender\.toml\b', '\b(geometry|shader|compositor) nodes?\b']
+route_hint = "anything about a Blender model or scene, a .blend file, a build script that makes one with bpy, Blender's Python API or manual, rendering a model and judging the render against a drawing, photo or frame, and an open Blender (through the Blender MCP server) is blender; the source code of a program that is not a Blender build script is code; a 2D image made by a model is imagegen; a web page's look is browser"
+cite = "the .blend path and object names, a build script's `path:line`, an API page id (api/bpy.types.X), a picture's path"
+instructions = "instructions.md"
+acts = [
+  "blender.save",
+  "blender.render",
+  "blender.edit",
+  "blender.execute_blender_code",
+  "blender.run with code that saves or writes files (the module holds it back)",
+]
+fits = ["blender.toml", "*.blend", "**/*.blend", { file = "build.py", has = "import bpy" }, { file = "build.py", has = "import parts" }]
+
+[[settings]]
+key = "BLENDER"
+about = "the Blender program (5.1 or newer); found on PATH, then in the usual places on macOS and Windows"
+detect = ["node", "-e", "const fs=require('fs'),cp=require('child_process');let p='';try{p=cp.execSync(process.platform==='win32'?'where blender':'command -v blender',{encoding:'utf8',stdio:['ignore','pipe','ignore']}).split(/\\r?\\n/)[0].trim()}catch{};for(const c of ['/Applications/Blender.app/Contents/MacOS/Blender','C:/Program Files/Blender Foundation/Blender 5.3/blender.exe','C:/Program Files/Blender Foundation/Blender 5.2/blender.exe','C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'])if(!p&&fs.existsSync(c))p=c;if(p)console.log(p)"]
+required = true
+
+[[settings]]
+key = "BLENDER_MCP"
+about = "the official Blender MCP server (blender-mcp, from projects.blender.org/lab/blender_mcp), for live work in an open Blender and for Blender's API reference and manual; optional"
+detect = ["node", "-e", "try{console.log(require('child_process').execSync('command -v blender-mcp',{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim())}catch{}"]
+default = ""
+
+[[settings]]
+key = "BLENDER_DOCS"
+about = "the folder of Blender's API reference and manual that blender-mcp ships (its blmcp/data); found from blender-mcp; optional"
+detect = ["sh", "-c", "p=$(command -v blender-mcp) && py=$(head -1 \"$p\" | sed 's/^#! *//') && \"$py\" -c 'import blmcp,os;print(os.path.join(os.path.dirname(blmcp.__file__),\"data\"))' 2>/dev/null"]
+default = ""
+
+[[sources]]
+kind = "module"
+name = "blender"
+module = "blender.mjs"
+api = "api.d.ts"
+
+[[build]]
+command = ["sh", "build.sh"]
+
+[[roles]]
+name = "picture-comparer"
+when = "a question whether a render of a model matches the drawing, photo or video frame it was built from, or whether a picture is right"
+patterns = ["\\b(compare|match(es)?|judge|check)\\b.*\\b(render|picture|frame|photo|drawing)\\b", "\\bpicture.comparer\\b"]
+instructions = "roles/picture-comparer.md"
+
+[[roles]]
+name = "blender-live"
+when = "a request to look at, try a change in, or take a view of the Blender the person has open (through the Blender MCP server)"
+patterns = ["\\b(open|live|running) blender\\b", "\\bblender (window|session)\\b", "\\bmcp\\b"]
+instructions = "roles/blender-live.md"

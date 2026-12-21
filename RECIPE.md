@@ -1,0 +1,68 @@
+# Recipe: blender kit
+
+## What it answers
+
+Blender models made by a build script: building and saving one while keeping what a person did to the saved file by hand; what a
+.blend holds; whether doors hit things, loose things float or sink, the ground has holes or cliffs, or a shape is inside out; whether
+the walls match the drawing (a PDF); rendering a view and judging it against a drawing, photo or frame; Blender's exact Python names
+and its manual; how to script modeling, nodes, rendering, animation and physics; fixing a build script; and working in an open Blender
+through the official Blender MCP server.
+
+## What it needs
+
+- Blender 5.1 or newer (`BLENDER`, found on PATH or in the usual macOS and Windows places), and Node.js.
+- Python 3.11 or newer for `build.sh`, which makes `.venv` with pymupdf, Pillow, numpy and scipy.
+- Optional: `blender-mcp` (Blender Lab's MCP server, GPL-3.0, run as a separate program) and its add-on in Blender, for live work; its
+  package's `blmcp/data` folder (`BLENDER_DOCS`) holds Blender's API reference and manual. Optional: the `claude` CLI, for `compare`.
+- No keys. An NVIDIA card is used for renders when `nvidia-smi` shows room; without one, Cycles renders on the processor.
+
+## What it reads and runs
+
+- Runs `blender -b` with the kit's scripts in `py/`, each job apart from the REPL through `tools/job.mjs`, with its output in
+  `~/.local/state/ask-kit/blender/jobs/` (under `ASK_KIT_STATE` when set) and `BLENDER_USER_CONFIG` set to a folder there.
+- Reads and writes the model file and the build script the request names. Renders go to the state folder unless a path is given.
+- Runs `.venv/bin/python tools/plan_check.py` for the plan check, `claude -p --model opus` with only the Read tool for `compare`, and
+  `blender-mcp --transport stdio` for live calls, which talks to the add-on on `localhost:9876`.
+
+## Rebuild it from an empty folder
+
+`ask-kit.toml`: one `module` source `blender` (`blender.mjs`, described in `api.d.ts`), settings `BLENDER` (required), `BLENDER_MCP`
+and `BLENDER_DOCS` (detected from blender-mcp's own Python), `[[build]] command = ["sh", "build.sh"]`, `acts` = `blender.save`,
+`blender.render`, `blender.edit`, `blender.execute_blender_code`, and two roles.
+
+`blender.mjs` exports `make({settings, kitDir, cwd, act})`. Every Blender call writes its arguments to a JSON file, starts
+`node tools/job.mjs JOBDIR` detached (which runs Blender and writes `exit.json`), and waits up to 45 s, because an investigator's cell
+stops at 60 s; `wait(job)` picks it up again. It finds `blender.toml` in the working folder or above (parsed with Python's tomllib) for
+the build script, the model, `[check]`, `[plan]` and `[[view]]`. `docs` scores every page of the API reference, the manual and the
+vendored references by the query's words. `live` is a small MCP client over stdio (initialize, tools/list, tools/call) that saves image
+results to files and refuses a second investigation while one holds a lock file. `compare` gives a fixed judging brief and the two
+picture paths to `claude -p`.
+
+`py/`, each run as `blender -b [FILE] --factory-startup --python-exit-code 1 -P py/X.py -- ARGS.json` and writing its result JSON:
+
+- `save.py`: an empty file, the script's `build()`, then from the old file (copied to `before/` first) every `loose` object moved,
+  every object added and every loose object deleted since the `Built` text it left, then a new `Built` text and the save.
+- `model_check.py`: swings every `open` figure through 0 to 1 against BVH trees of everything else (excusing what it hangs in near the
+  hinge), rays down under each `loose` object and box overlaps between them, a 25 cm grid of rays over the ground collections for holes
+  and cliffs, and the signed volume of every closed mesh for inside-out shapes; `check_skip` words excuse what is meant.
+- `plan_cut.py` and `tools/plan_check.py`: wall faces cut at each height, merged along a line, and matched to the PDF's straight lines
+  (pymupdf `get_drawings`) within 10 mm; plan lines at least `wall_pen` wide with no face near are missing walls.
+- `render.py`: a `top` (orthographic, framing the model; with `cut`, every mesh crossing it is bisected and capped with a dark lid, and
+  what lies above is hidden), `camera` or `eye` view; Cycles, Eevee or Workbench (with each material's base colour); a machine-wide
+  `flock` so one render runs at a time, and an `nvidia-smi` check before using the card.
+- `scene.py`, `run.py`, `api.py` (RNA introspection: properties, operator arguments, node sockets made in a scratch node tree, by data
+  type) and `parts.py` (from floorplan: walls with holes, floors, gables, roofs, windows, doors with an `open` driver, stairs,
+  furniture from blocks, lamps, ground slabs, bushes, trees, materials by name; refuses a span given the wrong way round).
+
+Skills: `build-scripts`, `checking`, `live-setup`, written from floorplan's skills, guide and lessons; nine Blender skills generated by
+`tools/make_skills.py` from the folders in `vendor/`, each with a note on where its references and scripts are in the kit.
+
+Roles: `picture-comparer` (check the reference is real and both pictures show the same place, then `compare`; a new judge each time)
+and `blender-live` (look first, small blocks, check each with a picture, report the change as the build script would write it, never
+save the person's file).
+
+## Bench
+
+`bench/questions.json`: seven questions and one script run about floorplan's example cottage (`bench/fixtures/cottage`) and a copy
+with eight faults put in on purpose (`bench/fixtures/broken-cottage`). `bench/make-fixture.sh` builds both, makes the hand edits and
+renders the two pictures the refusal question uses.

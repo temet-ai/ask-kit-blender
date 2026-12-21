@@ -39,6 +39,13 @@ await assert.rejects(quiet.run({ code: "bpy.ops.wm.save_mainfile()", file: null 
 await assert.rejects(b.compare({ reference: path.join(tmp, "none.png"), render: path.join(tmp, "none2.png") }), /no picture at/);
 await assert.rejects(b.save({ script: path.join(tmp, "missing.py"), out: path.join(tmp, "m.blend") }), /no build script/);
 
+// a reference that carries Blender's render stamp is refused before any model is asked
+const render = path.join(kit, "bench", "out", "front.png");
+if (fs.existsSync(render)) {
+  const r = await b.compare({ reference: path.join(kit, "bench", "out", "front-again.png"), render });
+  assert.match(r.verdict, /^REFUSED the reference is a render: .*RenderTime/);
+}
+
 // every script carries meta and a default function
 for (const s of fs.readdirSync(path.join(kit, "scripts"))) {
   const m = await import(path.join(kit, "scripts", s));

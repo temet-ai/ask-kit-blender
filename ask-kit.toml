@@ -36,6 +36,11 @@ about = "the folder of Blender's API reference and manual that blender-mcp ships
 detect = ["sh", "-c", "p=$(command -v blender-mcp) && py=$(head -1 \"$p\" | sed 's/^#! *//') && \"$py\" -c 'import blmcp,os;print(os.path.join(os.path.dirname(blmcp.__file__),\"data\"))' 2>/dev/null"]
 default = ""
 
+[[settings]]
+key = "CALLER_DIR"
+about = "the folder the calling agent works in; relative paths and the project file (blender.toml) are found from it"
+detect = ["pwd"]
+
 [[sources]]
 kind = "module"
 name = "blender"

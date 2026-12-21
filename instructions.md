@@ -36,8 +36,9 @@ How to work:
   directly in the code; nothing is saved unless the code saves.
 - Pictures: `blender.render` draws a view to a PNG (a project view by name, "top" with a `cut` for a plan, the file's camera, or an
   eye position). Only one render runs on the machine at a time, and it uses the graphics card only when there is room; the render
-  waits for both. Look at a render yourself with `view(path)` when the question is how it looks. To judge it against the drawing, photo
-  or frame it was built from, follow role:picture-comparer.
+  waits for both. Look at a render yourself with `view(path)` when the question is how it looks. Whether a render matches a drawing,
+  photo or frame is judged by `blender.compare`, following role:picture-comparer, every time: it checks the reference is a real
+  drawing, photo or frame and refuses a render. Pixel differences and file sizes say nothing about whether a model is right.
 - The open Blender: follow role:blender-live. Reading tools (`get_objects_summary`, screenshots) are fine in any ask;
   `execute_blender_code` changes the person's scene and needs a request that asks for a change.
 

@@ -29,6 +29,30 @@ function alive(pid) {
   }
 }
 
+// The text Blender writes into every PNG it renders (File, Camera, RenderTime, ...), or null: a reference with it is a render.
+function renderStamp(file) {
+  let b;
+  try {
+    b = fs.readFileSync(file);
+  } catch {
+    return null;
+  }
+  if (b.length < 8 || b.readUInt32BE(0) !== 0x89504e47) return null;
+  const found = {};
+  for (let i = 8; i + 8 <= b.length; ) {
+    const n = b.readUInt32BE(i);
+    const type = b.toString("latin1", i + 4, i + 8);
+    if (type === "tEXt") {
+      const d = b.subarray(i + 8, i + 8 + n);
+      const z = d.indexOf(0);
+      if (z > 0) found[d.toString("latin1", 0, z)] = d.toString("latin1", z + 1).slice(0, 200);
+    }
+    if (type === "IEND") break;
+    i += 12 + n;
+  }
+  return found.RenderTime || (found.Camera && /\.blend\b/.test(found.File ?? "")) ? found : null;
+}
+
 function portOpen(port, host = "127.0.0.1", ms = 600) {
   return new Promise((done) => {
     const s = net.connect({ port, host });
@@ -107,7 +131,8 @@ class Mcp {
   }
 }
 
-export function make({ settings = {}, kitDir, cwd = process.cwd(), act = true }) {
+export function make({ settings = {}, kitDir, cwd: hostCwd, act = true }) {
+  const cwd = settings.CALLER_DIR || hostCwd || process.cwd(); // the asking agent's folder: relative paths and blender.toml are found from it
   const KIT = kitDir ?? path.dirname(new URL(import.meta.url).pathname);
   const BLENDER = settings.BLENDER || which("blender") || "blender";
   const STATE = process.env.ASK_KIT_STATE ? path.join(process.env.ASK_KIT_STATE, "blender") : path.join(os.homedir(), ".local", "state", "ask-kit", "blender");
@@ -534,6 +559,13 @@ Then a last line: VERDICT PASS when every judged feature passes, otherwise VERDI
         if (!fs.existsSync(f)) throw new Error(`no picture at ${f}`);
         if (!IMAGE.test(f)) throw new Error(`${f} is not a PNG, JPEG, WebP or GIF picture`);
       }
+      const stamp = renderStamp(reference);
+      if (stamp)
+        return {
+          kind: "compare", done: true, ok: false, reference, render,
+          verdict: `REFUSED the reference is a render: its file carries Blender's render stamp (${["File", "Camera", "RenderTime"].filter((k) => stamp[k]).map((k) => `${k} ${stamp[k]}`).join(", ")})`,
+          lines: [], note: "a render passed against a render shows only that the model agrees with itself: the reference must be a drawing, a photo or a video frame",
+        };
       const claude = which("claude");
       if (!claude) throw new Error("compare runs a fresh Claude Opus through the claude CLI, which is not here: look at both pictures yourself with view() and follow role:picture-comparer");
       const args = ["-p", COMPARER(reference, render, o.part), "--model", "opus", "--effort", "low", "--tools", "Read", "--allowedTools", "Read",

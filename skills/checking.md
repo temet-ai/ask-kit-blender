@@ -44,8 +44,8 @@ compare again: a judge that has seen your fix is no longer independent.
 
 ## 4. Against footage
 
-The `blender-anything` skill solves the cameras of a phone video at true scale, so measurements and overlays can be checked against
-frames. Look and count first: most of what was wrong with one model (31 differences in one walk-round) was found by watching the clip
+The footage kit checks a model and the drawing's readings against phone video or photos: `await ask.kit("footage", "<question>")`
+where it is installed. The `blender-anything` skill also solves the cameras of a phone video at true scale, to rebuild a scene from it. Look and count first: most of what was wrong with one model (31 differences in one walk-round) was found by watching the clip
 and counting steps, panes and posts, before any camera was placed.
 
 ## The list

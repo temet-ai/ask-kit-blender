@@ -4,8 +4,10 @@
     ARGS.json: {"names": ["ShaderNodeMix", "bpy.ops.mesh.primitive_cube_add", "Object"], "result": "path/result.json"}
 
 A node is made in a scratch node tree, so its sockets come with their index, name, identifier, type and whether they are in use. A node with
-a `data_type` lists the sockets in use for each data type: Mix set to colour uses inputs 6 and 7 (A and B), and `inputs['A']` is the number
-socket. A name not found gets the nearest names that exist.
+a `data_type` lists the sockets in use for each data type: Mix set to colour uses inputs 6 and 7 (identifiers A_Color and B_Color, both
+named A and B). A string key matches a socket's name, never its identifier (`inputs["A_Color"]` is a KeyError), and among sockets of one
+name which one it returns has changed between versions: write `inputs[6]`, or look the identifier up. A name not found gets the nearest
+names that exist.
 """
 import difflib
 import os
@@ -65,6 +67,11 @@ def node(name):
             return None
         own = [p for p in n.bl_rna.properties if p.identifier not in {q.identifier for q in bpy.types.Node.bl_rna.properties}]
         out = {"name": name, "kind": "node", "tree": kind, "label": n.bl_label, "properties": [prop(p) for p in own], **sockets(n)}
+        names = [s.name for s in n.inputs] + [s.name for s in n.outputs]
+        if len(names) != len(set(names)):
+            out["sockets_note"] = ('several sockets share a name: node.inputs["A"] matches the name, not the identifier, and which of them it gives '
+                                   'depends on the Blender version. Write node.inputs[<index>], or '
+                                   'next(s for s in node.inputs if s.identifier == "A_Color").')
         if "data_type" in n.bl_rna.properties and n.bl_rna.properties["data_type"].type == "ENUM":
             per = {}
             for item in n.bl_rna.properties["data_type"].enum_items:

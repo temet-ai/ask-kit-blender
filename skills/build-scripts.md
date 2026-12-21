@@ -97,8 +97,11 @@ sheet's own millimetres through `parts.Plan`, so every number can be found on th
   spot checks passed while a wall had turned inside out, a planter floated, a door was left without its wall, and the ground had a
   4 m cliff. `blender.check` and `blender.planCheck` cover the whole model.
 - A material that looks wrong: find which object and material fill the pixels in question first, and compare the texture's feature
-  size with a pixel: a gravel of 26 mm stones seen at 60 mm a pixel averages to grey whatever the node tree. In the Mix node set to
-  colour, `inputs['A']` is the number socket: pick sockets by identifier (`blender.api(["ShaderNodeMix"])` lists them).
+  size with a pixel: a gravel of 26 mm stones seen at 60 mm a pixel averages to grey whatever the node tree. The Mix node has one
+  A and one B socket for each data type, all named A and B. A string key matches the name, never the identifier (`inputs['A_Color']`
+  is a KeyError), and which A it returns has changed between Blender versions: one build got the number socket, and the colour kept its
+  default without an error. Write the index `blender.api(["ShaderNodeMix"])` gives (`inputs[6]`), or
+  `next(s for s in node.inputs if s.identifier == "A_Color")`.
 - Edit a script with `blender.edit`: the old text must occur exactly once, so an edit never lands on the wrong loop.
 
 ## Done when

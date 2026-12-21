@@ -114,3 +114,8 @@ The kit also holds to these rules, each learned on floorplan:
 
 `bench/questions.json` holds seven questions and one script run about floorplan's example cottage and a copy with faults put in on
 purpose. Run `bench/make-fixture.sh` first; then `ask-kit kit test blender` runs it.
+
+First run, 21 Dec 2026, on the agy-hydrogen-low backend with Blender 5.3: 7 of 8 passed, median 18 s a question. The one that failed
+asked whether a render matched a "reference" that was itself a render: the investigator judged the two files without calling `compare`.
+Since then `compare` refuses a reference that carries Blender's render stamp before any model is asked, and the instructions send every
+render-against-reference question to `compare`. The bench has not been run again since that change.

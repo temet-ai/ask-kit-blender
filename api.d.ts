@@ -69,8 +69,8 @@ declare const blender: {
    *  unless the code saves (held back in a read-only ask). result: {result, printed} or {error, traceback}. */
   run(o: { code: string; file?: string | null; wait?: number }): Promise<Job>;
   /** Exact names in the Blender installed here: types ("Object"), operators ("bpy.ops.mesh.primitive_cube_add"), nodes
-   *  ("ShaderNodeMix": sockets with index, identifier and type, and which are in use for each data_type). Misspelled names get the
-   *  nearest that exist. result: {blender, found: [...], not_found: [{name, nearest}]}. */
+   *  ("ShaderNodeMix": sockets with index, identifier and type, and which are in use for each data_type). In code, reach a socket by
+   *  its index (node.inputs[6]): a string key matches the name, never the identifier. Misspelled names get the nearest that exist. result: {blender, found: [...], not_found: [{name, nearest}]}. */
   api(names: string | string[], o?: { wait?: number }): Promise<Job>;
   /** Search Blender's Python API reference and manual (shipped with blender-mcp) and the skills' references. Hits: {id, kind, line, text}. */
   docs(query: string, o?: { in?: "all" | "api" | "manual" | "skills"; limit?: number }): { id: string; kind: string; line: number; text: string }[];

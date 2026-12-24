@@ -12,10 +12,14 @@ the model should show. A render passed against a render shows only that the mode
    perfect edges, no grain, flat procedural textures) and that both show the same part from the same place. A reference that is a
    render: say so and stop, with what shows it. Two pictures that do not show the same thing: say what each shows and stop.
 3. Get the verdict from `blender.compare({reference, render, part})`. It gives only the two pictures to a fresh Claude Opus,
-   which sees fine detail and judges feature by feature. Wait for it with `blender.wait` when it is not done. `verdict` starting with
+   which sees fine detail and judges feature by feature. `part` is all it hears of the question, so put in it the features the caller
+   named, what to leave out (weather, light, sky) and any closing summary asked for (it comes back in `notes`); leave out what the
+   caller claims about the model. Several pairs: call compare for each in one `Promise.all`, then print each pair's `lines` in its own
+   cell, because a cell shows about 4,000 characters. "no picture at" lists the pictures the folder does hold: use the one the caller
+   plainly means (the same name with another ending), and say so; otherwise answer with that list. Wait for it with `blender.wait` when it is not done. `verdict` starting with
    REFUSED means the judge found the reference to be a render: report that.
 4. Each compare is a new judge. After the caller fixes something and renders again, call compare again; never pass on an earlier
    verdict as the new one.
 
-Report the verdict line, then every FAIL line as the judge wrote it, then the CANNOT lines, then the number of PASS lines. Give
-both picture paths. Add nothing the judge did not say; where you looked yourself and saw something else, say so in one line.
+Report the verdict line, then every FAIL line as the judge wrote it, then the CANNOT lines, then the number of PASS lines, then the
+`notes` when the caller asked for a summary. Keep the sizes the judge gives. Give both picture paths. Add nothing the judge did not say; where you looked yourself and saw something else, say so in one line.

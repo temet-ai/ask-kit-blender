@@ -1,6 +1,6 @@
 id = "temet.blender"
 name = "blender"
-version = "0.1.0"
+version = "0.1.1"
 min_ask_kit = "0.2.0"
 requires = ["node"]
 says = "Blender models built by a script and run headless: build and save a model from its build script while keeping what a person moved, added or deleted by hand in Blender; what a .blend holds and what was changed in it by hand; check a model (doors and drawers that hit things when they open, loose things floating or sunk, holes and cliffs in the ground, shapes inside out, walls against the plan drawing they were read from); render a view (a plan cut, the file's camera, an eye position) and judge it against a reference drawing, photo or video frame; the exact Blender Python API names (properties, operator arguments, node sockets) and Blender's manual; how to script modeling, modifiers, shader, geometry and compositing nodes, rendering, animation, physics, or a scene rebuilt from a phone video; fixing a build script; and working in an open Blender through the official Blender MCP server"

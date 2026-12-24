@@ -46,6 +46,38 @@ if (fs.existsSync(render)) {
   assert.match(r.verdict, /^REFUSED the reference is a render: .*RenderTime/);
 }
 
+// a missing picture: the error lists the pictures the folder does hold
+const shots = path.join(tmp, "shots");
+fs.mkdirSync(shots);
+for (const n of ["model_7.png", "video_7.jpg", "notes.txt"]) fs.writeFileSync(path.join(shots, n), "x");
+await assert.rejects(b.compare({ reference: path.join(shots, "video_7.png"), render: path.join(shots, "model_7.png") }), /no picture at .*video_7\.png: that folder holds model_7\.png, video_7\.jpg$/);
+await assert.rejects(b.compare({ reference: path.join(tmp, "gone", "a.png"), render: path.join(shots, "model_7.png") }), /there is no folder/);
+
+// a judge's answer, from a stand-in for the claude CLI: the verdict lines, the closing summary in notes, and no second copy in log
+if (process.platform !== "win32") {
+  const bin = path.join(tmp, "bin");
+  fs.mkdirSync(bin);
+  const says = (text) => fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\ncat <<'END'\n${text}\nEND\n`, { mode: 0o755 });
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+  const pair = { reference: path.join(shots, "video_7.jpg"), render: path.join(shots, "model_7.png"), part: "gate, wall" };
+  says("PASS  gate: same place\nFAIL  wall: 10% of the height too low\nVERDICT FAIL 1\n\nLargest difference: the wall.");
+  const j = await b.compare(pair);
+  assert.equal(j.verdict, "VERDICT FAIL 1");
+  assert.deepEqual(j.lines, ["PASS  gate: same place", "FAIL  wall: 10% of the height too low", "VERDICT FAIL 1"]);
+  assert.deepEqual(j.notes, ["Largest difference: the wall."]);
+  assert.equal(j.log, undefined);
+  const asked = JSON.parse(fs.readFileSync(path.join(tmp, "blender", "jobs", j.job, "job.json"), "utf8")).args[1];
+  assert.match(asked, /by how much/);
+  assert.match(asked, /The part to judge: gate, wall/);
+  says("I could not read the pictures.");
+  const bad = await b.compare(pair);
+  assert.equal(bad.verdict, null);
+  assert.match(bad.said, /could not read/);
+  assert.match(bad.log, /could not read/);
+  process.env.PATH = PATH;
+}
+
 // every script carries meta and a default function
 for (const s of fs.readdirSync(path.join(kit, "scripts"))) {
   const m = await import(path.join(kit, "scripts", s));

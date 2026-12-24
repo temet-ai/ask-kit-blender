@@ -12,7 +12,7 @@ interface Job {
   seconds: number;
   running?: string;          // not done yet: what to call next
   result?: any;              // what the script found: see each call
-  log: string;               // the last lines Blender printed, its own noise left out
+  log?: string;              // the last lines Blender printed, its own noise left out; none on a compare that gave a verdict
   error?: string;
 }
 
@@ -83,8 +83,10 @@ declare const blender: {
   render(o?: View & { file?: string; view?: string; out?: string; wait?: number }): Promise<Job>;
   /** Judge a render against the drawing, photo or frame it was built from: a fresh Claude Opus is given only the two pictures and returns
    *  one line per feature (PASS, FAIL, CANNOT) and `verdict` ("VERDICT PASS", "VERDICT FAIL 3", or "REFUSED the reference is a render").
-   *  With `view` (a project view) and no `render`, the view is rendered first. Each call is a new, independent judge. */
-  compare(o: { reference?: string; render?: string; view?: string; part?: string; wait?: number }): Promise<Job & { verdict?: string; lines?: string[]; reference: string; render: string }>;
+   *  FAIL lines say by how much. `part` is all the judge hears of the question: the features, what to leave out (light, sky), and a
+   *  closing summary if the caller wants one, which comes back in `notes`. A picture that is not there throws with the pictures its
+   *  folder does hold. With `view` (a project view) and no `render`, the view is rendered first. Each call is a new, independent judge. */
+  compare(o: { reference?: string; render?: string; view?: string; part?: string; wait?: number }): Promise<Job & { verdict?: string; lines?: string[]; notes?: string[]; reference: string; render: string }>;
 
   /** Wait for a job up to `seconds` (default 45), then return it. */
   wait(job: string, seconds?: number): Promise<Job>;

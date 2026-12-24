@@ -29,6 +29,18 @@ function alive(pid) {
   }
 }
 
+// What a folder holds in place of a picture that is not there: a read-only ask has no other way to list it.
+function picturesIn(dir) {
+  let names;
+  try {
+    names = fs.readdirSync(dir).filter((n) => IMAGE.test(n)).sort();
+  } catch {
+    return `there is no folder ${dir}`;
+  }
+  if (!names.length) return "that folder holds no pictures";
+  return `that folder holds ${names.slice(0, 40).join(", ")}${names.length > 40 ? ` and ${names.length - 40} more` : ""}`;
+}
+
 // The text Blender writes into every PNG it renders (File, Camera, RenderTime, ...), or null: a reference with it is a render.
 function renderStamp(file) {
   let b;
@@ -226,7 +238,9 @@ export function make({ settings = {}, kitDir, cwd: hostCwd, act = true }) {
     } else out.running = `still running: call blender.wait("${id}") for the rest`;
     if (job.kind === "compare") Object.assign(out, verdict(raw));
     else if (result) out.result = result;
-    out.log = lines.slice(-(job.kind === "compare" ? 4 : 40)).join("\n");
+    // a judge's log is its verdict lines over again, so it is left out once they are read
+    if (job.kind !== "compare") out.log = lines.slice(-40).join("\n");
+    else if (!out.lines.length) out.log = lines.slice(-4).join("\n");
     return out;
   }
   async function wait(id, seconds = WAIT) {
@@ -410,13 +424,16 @@ ${part ? `The part to judge: ${part}\n` : ""}
 
 Report one line per feature, and nothing before the first line:
 PASS  <feature>: <what agrees>
-FAIL  <feature>: <what differs, against what in the reference>
+FAIL  <feature>: <what differs, against what in the reference, and by how much: a share of the picture's width or height, a count, or a ratio to the thing beside it; for a colour or a kind, say from what to what>
 CANNOT  <feature>: <why it cannot be judged: out of frame, hidden, too small>
 Then a last line: VERDICT PASS when every judged feature passes, otherwise VERDICT FAIL <number of failing features>. Never pass a feature because it is probably fine.`;
   function verdict(raw) {
     const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^(PASS|FAIL|CANNOT|REFUSED|VERDICT)\b/.test(l));
     const v = lines.find((l) => /^(VERDICT|REFUSED)/.test(l)) ?? null;
-    return { verdict: v, lines, ...(lines.length ? {} : { said: raw.trim().slice(-3000) }) };
+    if (!lines.length) return { verdict: v, lines, said: raw.trim().slice(-3000) };
+    // what the judge wrote besides the verdict lines, such as a closing summary the caller asked for in `part`
+    const notes = raw.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !lines.includes(l));
+    return { verdict: v, lines, ...(notes.length ? { notes } : {}) };
   }
 
   const api = {
@@ -556,7 +573,7 @@ Then a last line: VERDICT PASS when every judged feature passes, otherwise VERDI
         render = r.result.out;
       }
       for (const f of [reference, render]) {
-        if (!fs.existsSync(f)) throw new Error(`no picture at ${f}`);
+        if (!fs.existsSync(f)) throw new Error(`no picture at ${f}: ${picturesIn(path.dirname(f))}`);
         if (!IMAGE.test(f)) throw new Error(`${f} is not a PNG, JPEG, WebP or GIF picture`);
       }
       const stamp = renderStamp(reference);
